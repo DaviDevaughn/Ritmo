@@ -1,0 +1,2495 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Ritmo" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#f8fafc" id="meta-theme-color" />
+  <title>Ritmo — Rotina, Tarefas e Consistência</title>
+  <style>
+    /* ========================================================================
+       DESIGN TOKENS & TEMAS (CLARO PADRÃO + ESCURO OPCIONAL)
+       ======================================================================== */
+    :root {
+      --bg-app: #f8fafc;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f1f5f9;
+      --bg-hover: #e2e8f0;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #94a3b8;
+      --accent: #4f46e5;
+      --accent-hover: #4338ca;
+      --accent-soft: #eef2ff;
+      --success: #10b981;
+      --success-soft: #ecfdf5;
+      --danger: #ef4444;
+      --danger-soft: #fef2f2;
+      --warning: #f59e0b;
+      --warning-soft: #fffbeb;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 4px 14px rgba(15, 23, 42, 0.07);
+      --shadow-lg: 0 14px 34px rgba(15, 23, 42, 0.14);
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --sidebar-w: 240px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    [data-theme="dark"] {
+      --bg-app: #0b1120;
+      --bg-surface: #111827;
+      --bg-subtle: #1e293b;
+      --bg-hover: #334155;
+      --border: #1f2937;
+      --border-strong: #374151;
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #64748b;
+      --accent: #6366f1;
+      --accent-hover: #818cf8;
+      --accent-soft: rgba(99, 102, 241, 0.18);
+      --success: #10b981;
+      --success-soft: rgba(16, 185, 129, 0.15);
+      --danger: #f87171;
+      --danger-soft: rgba(239, 68, 68, 0.16);
+      --warning: #fbbf24;
+      --warning-soft: rgba(245, 158, 11, 0.16);
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+      --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.4);
+      --shadow-lg: 0 18px 40px rgba(0, 0, 0, 0.55);
+    }
+
+    /* ========================================================================
+       RESET 100% TELA CHEIA (100dvh, SEM BORDAS PRETAS)
+       ======================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100dvh;
+      background-color: var(--bg-app);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: transparent;
+    }
+
+    /* ========================================================================
+       LAYOUT PRINCIPAL ADAPTATIVO (DESKTOP >= 1024px vs MOBILE < 1024px)
+       ======================================================================== */
+    .app-shell {
+      display: flex;
+      width: 100%;
+      min-height: 100dvh;
+    }
+
+    /* SIDEBAR DESKTOP (240px FIXA) */
+    .sidebar {
+      width: var(--sidebar-w);
+      background: var(--bg-surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      position: sticky;
+      top: 0;
+      height: 100dvh;
+      flex-shrink: 0;
+      z-index: 20;
+      padding-top: var(--safe-top);
+      padding-bottom: var(--safe-bottom);
+    }
+
+    .sidebar-header {
+      padding: 18px 18px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 1.2rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--success));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      box-shadow: 0 4px 10px rgba(79, 70, 229, 0.25);
+      flex-shrink: 0;
+    }
+
+    .sidebar-cta {
+      margin: 14px 14px 8px;
+      width: calc(100% - 28px);
+    }
+
+    .sidebar-streak-box {
+      margin: 6px 14px 10px;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.8rem;
+    }
+
+    .nav-list {
+      padding: 6px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1;
+    }
+
+    .nav-btn {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      transition: all 0.15s;
+      width: 100%;
+      text-align: left;
+    }
+
+    .nav-btn:hover {
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+    }
+
+    .nav-btn.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .sidebar-footer {
+      padding: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .footer-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      width: 100%;
+      text-align: left;
+      transition: background 0.15s;
+    }
+
+    .footer-btn:hover {
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+    }
+
+    /* ÁREA PRINCIPAL */
+    .main-area {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-app);
+    }
+
+    .mobile-topbar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      padding: calc(10px + var(--safe-top)) calc(16px + var(--safe-right)) 10px calc(16px + var(--safe-left));
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 25;
+    }
+
+    .content-wrap {
+      width: 100%;
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 24px 28px 40px;
+      flex: 1;
+    }
+
+    /* ========================================================================
+       DESKTOP COMMAND CENTER (2 COLUNAS NA ABA HOJE >= 1024px)
+       ======================================================================== */
+    .desktop-two-col {
+      display: grid;
+      grid-template-columns: minmax(0, 58%) minmax(0, 42%);
+      gap: 22px;
+      align-items: start;
+    }
+
+    .col-right-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .mini-timeline-wrap {
+      position: relative;
+      height: 360px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--bg-app);
+    }
+
+    .mini-timeline-inner {
+      position: relative;
+      width: 100%;
+    }
+
+    /* ========================================================================
+       COMPONENTES COMUNS
+       ======================================================================== */
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 0.95rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .page-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .page-title {
+      margin: 0;
+      font-size: 1.55rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .page-subtitle {
+      margin: 3px 0 0;
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 10px 15px;
+      border-radius: var(--radius-md);
+      font-size: 0.86rem;
+      font-weight: 600;
+      transition: all 0.15s;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(79, 70, 229, 0.25);
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover {
+      background: var(--bg-hover);
+    }
+
+    .btn-danger {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .btn-sm {
+      padding: 6px 11px;
+      font-size: 0.78rem;
+      border-radius: var(--radius-sm);
+    }
+
+    .input, .select, .textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-size: 0.88rem;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .input:focus, .select:focus, .textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    /* Switch */
+    .switch-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      cursor: pointer;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      user-select: none;
+    }
+
+    .switch {
+      position: relative;
+      width: 40px;
+      height: 22px;
+      background: var(--border-strong);
+      border-radius: 999px;
+      transition: background 0.2s;
+      flex-shrink: 0;
+    }
+
+    .switch::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #ffffff;
+      transition: transform 0.2s;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+    }
+
+    .switch.on { background: var(--accent); }
+    .switch.on::after { transform: translateX(18px); }
+
+    /* Pills */
+    .pills-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      align-items: center;
+    }
+
+    .pill {
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      transition: all 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pill:hover {
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    .pill.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .kpi-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 15px 18px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .kpi-label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .kpi-value {
+      font-size: 1.7rem;
+      font-weight: 800;
+      margin-top: 5px;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .kpi-sub {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 7px;
+      background: var(--bg-subtle);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--success));
+      border-radius: 999px;
+      transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* ========================================================================
+       QUICK ADD & LISTA DE TAREFAS
+       ======================================================================== */
+    .quick-add {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 14px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .quick-add-top {
+      display: flex;
+      gap: 8px;
+    }
+
+    .quick-add-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+
+    .quick-add-meta .select,
+    .quick-add-meta .input {
+      width: auto;
+      padding: 6px 10px;
+      font-size: 0.8rem;
+    }
+
+    .task-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin-top: 12px;
+    }
+
+    .task-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 13px 15px;
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      transition: all 0.15s;
+      cursor: pointer;
+    }
+
+    .task-card:hover {
+      border-color: var(--border-strong);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .task-card.done {
+      background: var(--success-soft);
+      border-color: rgba(16, 185, 129, 0.32);
+    }
+
+    .task-card.overdue {
+      border-left: 4px solid var(--danger);
+    }
+
+    .check-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 2px solid var(--border-strong);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: all 0.18s;
+      color: transparent;
+      background: var(--bg-surface);
+    }
+
+    .check-btn:hover {
+      border-color: var(--success);
+      transform: scale(1.06);
+    }
+
+    .task-card.done .check-btn {
+      background: var(--success);
+      border-color: var(--success);
+      color: #ffffff;
+    }
+
+    .task-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .task-title {
+      font-size: 0.94rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 4px;
+      word-break: break-word;
+    }
+
+    .task-card.done .task-title {
+      text-decoration: line-through;
+      color: var(--text-secondary);
+    }
+
+    .task-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+    }
+
+    .cat-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+    }
+
+    .status-badge {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 700;
+    }
+
+    .badge-consistent { background: var(--success-soft); color: var(--success); }
+    .badge-regular { background: var(--warning-soft); color: var(--warning); }
+    .badge-low { background: var(--danger-soft); color: var(--danger); }
+
+    /* ========================================================================
+       CALENDÁRIO COM HORA (05:00 - 23:00)
+       ======================================================================== */
+    .cal-unscheduled {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 15px;
+      margin-bottom: 14px;
+    }
+
+    .cal-unscheduled-title {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .cal-grid-wrap {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow-x: auto;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .cal-grid-inner { min-width: 100%; }
+    .cal-grid-inner.week-mode { min-width: 820px; }
+
+    .cal-header-row {
+      display: grid;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-subtle);
+    }
+
+    .cal-header-cell {
+      padding: 10px 6px;
+      text-align: center;
+      border-right: 1px solid var(--border);
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .cal-header-cell:last-child { border-right: none; }
+    .cal-header-cell.is-today { background: var(--accent-soft); color: var(--accent); }
+
+    .cal-body-grid { display: grid; position: relative; }
+
+    .cal-time-col {
+      border-right: 1px solid var(--border);
+      background: var(--bg-subtle);
+      position: relative;
+    }
+
+    .cal-hour-label {
+      position: absolute;
+      width: 100%;
+      padding-right: 7px;
+      padding-top: 3px;
+      text-align: right;
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .cal-day-col {
+      position: relative;
+      border-right: 1px solid var(--border);
+    }
+
+    .cal-day-col:last-child { border-right: none; }
+
+    .cal-slot {
+      position: absolute;
+      width: 100%;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      transition: background 0.12s;
+    }
+
+    .cal-slot:hover { background: var(--accent-soft); }
+
+    .cal-now-line {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: var(--danger);
+      z-index: 15;
+      pointer-events: none;
+    }
+
+    .cal-now-dot {
+      position: absolute;
+      left: -4px;
+      top: -3px;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--danger);
+    }
+
+    .cal-block {
+      position: absolute;
+      left: 4px;
+      right: 4px;
+      border-radius: 8px;
+      padding: 4px 7px;
+      font-size: 0.74rem;
+      overflow: hidden;
+      cursor: pointer;
+      z-index: 10;
+      border-left: 4px solid transparent;
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.1s, opacity 0.15s;
+    }
+
+    .cal-block:hover { transform: scale(1.01); z-index: 12; }
+    .cal-block.done { opacity: 0.78; }
+    .cal-block.overdue { box-shadow: inset 0 0 0 1px var(--danger); }
+
+    /* ========================================================================
+       CONSISTÊNCIA (14 DIAS MOBILE / 21 DIAS DESKTOP)
+       ======================================================================== */
+    .consistency-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+      gap: 16px;
+    }
+
+    .consistency-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .day-squares {
+      display: grid;
+      gap: 4px;
+      margin-top: 12px;
+    }
+
+    .day-sq {
+      aspect-ratio: 1;
+      border-radius: 4px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: transform 0.12s, background 0.15s;
+    }
+
+    .day-sq:hover { transform: scale(1.18); z-index: 2; }
+    .day-sq.done { border-color: transparent; }
+
+    /* ========================================================================
+       GRÁFICOS OPCIONAIS (SVG RESPONSIVO)
+       ======================================================================== */
+    .charts-section { margin-bottom: 18px; }
+
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      margin-top: 10px;
+    }
+
+    .charts-grid.both {
+      grid-template-columns: 1.3fr 1fr;
+    }
+
+    .chart-box {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .chart-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .chart-title { font-size: 0.9rem; font-weight: 700; margin: 0; }
+    .svg-chart { width: 100%; height: auto; display: block; overflow: visible; }
+
+    .donut-layout {
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      gap: 14px;
+      flex-wrap: wrap;
+      padding: 4px 0;
+    }
+
+    .donut-legend {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 135px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.78rem;
+    }
+
+    .legend-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* ========================================================================
+       MODAIS & DRAWER LATERAL
+       ======================================================================== */
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(3px);
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      width: 100%;
+      max-width: 440px;
+      padding: 22px;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      z-index: 50;
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .drawer {
+      width: 100%;
+      max-width: 420px;
+      height: 100%;
+      background: var(--bg-surface);
+      border-left: 1px solid var(--border);
+      padding: calc(20px + var(--safe-top)) 20px calc(20px + var(--safe-bottom));
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-bottom: 10px;
+    }
+
+    .form-label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .form-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: calc(22px + var(--safe-bottom));
+      right: 22px;
+      background: var(--text-primary);
+      color: var(--bg-surface);
+      padding: 10px 16px;
+      border-radius: var(--radius-md);
+      font-size: 0.84rem;
+      font-weight: 600;
+      box-shadow: var(--shadow-lg);
+      z-index: 60;
+      animation: slideUp 0.2s ease-out;
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(12px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      pointer-events: none;
+      z-index: 70;
+    }
+
+    /* ========================================================================
+       NAVEGAÇÃO INFERIOR MOBILE & BREAKPOINT < 1024px
+       ======================================================================== */
+    .mobile-bottom-nav {
+      display: none;
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--bg-surface);
+      border-top: 1px solid var(--border);
+      padding: 6px 8px calc(6px + var(--safe-bottom));
+      z-index: 30;
+      justify-content: space-around;
+    }
+
+    .mobile-nav-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      padding: 6px 10px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      border-radius: var(--radius-sm);
+    }
+
+    .mobile-nav-btn.active { color: var(--accent); }
+
+    @media (max-width: 1023px) {
+      .sidebar { display: none; }
+      .mobile-topbar { display: flex; }
+      .mobile-bottom-nav { display: flex; }
+      .content-wrap {
+        padding: 16px 14px calc(82px + var(--safe-bottom));
+      }
+      .kpi-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+      }
+      .desktop-two-col {
+        grid-template-columns: 1fr;
+      }
+      .col-right-stack {
+        display: none; /* No celular, Agenda/Consistência ficam nas abas dedicadas */
+      }
+      .charts-grid.both {
+        grid-template-columns: 1fr;
+      }
+      .consistency-list {
+        grid-template-columns: 1fr;
+      }
+      .toast {
+        bottom: calc(74px + var(--safe-bottom));
+        right: 14px;
+        left: 14px;
+        text-align: center;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="confetti-canvas"></canvas>
+
+  <div class="app-shell">
+    <!-- SIDEBAR DESKTOP (WINDOWS / COMPUTADOR >= 1024px) -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="brand">
+          <div class="brand-icon">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+          </div>
+          <span>Ritmo</span>
+        </div>
+      </div>
+
+      <button class="btn btn-primary sidebar-cta" onclick="openScheduleModal(getTodayStr(), '09:00')">
+        + Nova Tarefa / Rotina
+      </button>
+
+      <div class="sidebar-streak-box" id="sidebar-streak-box"></div>
+
+      <nav class="nav-list" id="desktop-nav"></nav>
+
+      <div class="sidebar-footer">
+        <button class="footer-btn" onclick="openNameModal()" id="btn-user-desktop"></button>
+        <button class="footer-btn" onclick="toggleSound()" id="btn-sound-desktop"></button>
+        <button class="footer-btn" onclick="toggleTheme()" id="btn-theme-desktop"></button>
+        <button class="footer-btn" onclick="openSettingsModal()">💾 Backup / Dados</button>
+      </div>
+    </aside>
+
+    <!-- ÁREA PRINCIPAL -->
+    <div class="main-area">
+      <!-- TOPBAR MOBILE (ANDROID / iOS < 1024px) -->
+      <header class="mobile-topbar">
+        <div class="brand" style="font-size: 1.05rem;">
+          <div class="brand-icon" style="width: 28px; height: 28px; border-radius: 8px;">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+          </div>
+          <span>Ritmo</span>
+        </div>
+        <div style="display:flex; gap:7px; align-items:center;">
+          <button class="btn btn-secondary btn-sm" onclick="toggleSound()" id="btn-sound-mobile" title="Som"></button>
+          <button class="btn btn-secondary btn-sm" onclick="toggleTheme()" id="btn-theme-mobile" title="Tema"></button>
+          <button class="btn btn-secondary btn-sm" onclick="openSettingsModal()" title="Dados e Nome">Dados</button>
+        </div>
+      </header>
+
+      <main class="content-wrap" id="app-content"></main>
+    </div>
+  </div>
+
+  <!-- BARRA INFERIOR MOBILE -->
+  <nav class="mobile-bottom-nav" id="mobile-nav"></nav>
+
+  <div id="modal-root"></div>
+  <div id="toast-root"></div>
+
+  <script>
+    /* ========================================================================
+       1. CONSTANTES, CATEGORIAS E DETECÇÃO DE DISPOSITIVO
+       ======================================================================== */
+    const STORAGE_KEY = 'ritmo_app_data_v1';
+
+    const DEFAULT_CATEGORIES = [
+      { id: 'projetos', name: 'Projetos', color: '#4f46e5', soft: 'rgba(79,70,229,0.12)' },
+      { id: 'estudos', name: 'Estudos', color: '#2563eb', soft: 'rgba(37,99,235,0.12)' },
+      { id: 'treino', name: 'Treino', color: '#10b981', soft: 'rgba(16,185,129,0.12)' },
+      { id: 'cardio', name: 'Cardio', color: '#f97316', soft: 'rgba(249,115,22,0.12)' },
+      { id: 'rotina', name: 'Rotina', color: '#8b5cf6', soft: 'rgba(139,92,246,0.12)' },
+      { id: 'responsabilidades', name: 'Responsabilidades', color: '#d97706', soft: 'rgba(217,119,6,0.12)' }
+    ];
+
+    const WEEKDAYS_SHORT = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+    const MONTHS_PT = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+
+    function isDesktopViewport() {
+      return window.innerWidth >= 1024;
+    }
+
+    function toDateStr(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function getTodayStr() { return toDateStr(new Date()); }
+
+    function addDays(dateStr, delta) {
+      const parts = (dateStr || getTodayStr()).split('-').map(Number);
+      const d = new Date(parts[0], (parts[1] || 1) - 1, parts[2] || 1, 12, 0, 0);
+      d.setDate(d.getDate() + delta);
+      return toDateStr(d);
+    }
+
+    function formatDateLongBR(dateStr) {
+      try {
+        const [y, m, d] = dateStr.split('-').map(Number);
+        const dt = new Date(y, m - 1, d, 12, 0, 0);
+        return `${WEEKDAYS_SHORT[dt.getDay()]}, ${d} de ${MONTHS_PT[m - 1]} de ${y}`;
+      } catch { return dateStr; }
+    }
+
+    function formatDateShortBR(dateStr) {
+      try {
+        const [, m, d] = dateStr.split('-').map(Number);
+        return `${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}`;
+      } catch { return dateStr; }
+    }
+
+    function timeToMinutes(t) {
+      if (!t || typeof t !== 'string' || !t.includes(':')) return null;
+      const [h, m] = t.split(':').map(Number);
+      if (isNaN(h) || isNaN(m)) return null;
+      return h * 60 + m;
+    }
+
+    function getNowMinutes() {
+      const n = new Date();
+      return n.getHours() * 60 + n.getMinutes();
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    /* ========================================================================
+       2. ESTADO INICIAL E PERSISTÊNCIA
+       ======================================================================== */
+    function buildStarterData() {
+      const today = getTodayStr();
+      const routines = [
+        {
+          id: 'rot-cardio',
+          title: 'Cardio matinal (30 min)',
+          category: 'cardio',
+          time: '06:30',
+          duration: 30,
+          notes: 'Caminhada rápida ou corrida leve para ativar energia.',
+          subtasks: [{ id: 's1', text: 'Beber água antes', done: true }],
+          completions: {}
+        },
+        {
+          id: 'rot-resp',
+          title: 'Organizar responsabilidades do dia',
+          category: 'responsabilidades',
+          time: '08:00',
+          duration: 30,
+          notes: 'Checar contas, mensagens importantes e prioridades.',
+          subtasks: [],
+          completions: {}
+        },
+        {
+          id: 'rot-proj',
+          title: 'Avançar Projeto Pessoal',
+          category: 'projetos',
+          time: '10:00',
+          duration: 90,
+          notes: 'Bloco de foco sem distrações.',
+          subtasks: [
+            { id: 's2', text: 'Definir entrega principal', done: false },
+            { id: 's3', text: 'Executar 1 passo concreto', done: false }
+          ],
+          completions: {}
+        },
+        {
+          id: 'rot-treino',
+          title: 'Treino de força',
+          category: 'treino',
+          time: '19:00',
+          duration: 60,
+          notes: 'Foco em constância e boa execução.',
+          subtasks: [],
+          completions: {}
+        },
+        {
+          id: 'rot-estudos',
+          title: 'Bloco de Estudos',
+          category: 'estudos',
+          time: '20:30',
+          duration: 60,
+          notes: 'Revisar anotações e praticar exercícios.',
+          subtasks: [],
+          completions: {}
+        }
+      ];
+
+      const patterns = {
+        'rot-cardio': [1, 1, 0, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1],
+        'rot-resp':   [1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1],
+        'rot-proj':   [0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 1, 0],
+        'rot-treino': [1, 0, 1, 1, 1, 0, 1, 1, 1, 1, 0, 1, 1, 1],
+        'rot-estudos':[1, 1, 0, 1, 1, 1, 0, 0, 1, 1, 1, 0, 1, 1]
+      };
+
+      routines.forEach(r => {
+        const pat = patterns[r.id] || [];
+        for (let i = 14; i >= 1; i--) {
+          const dStr = addDays(today, -i);
+          if (pat[14 - i]) r.completions[dStr] = true;
+        }
+      });
+
+      routines[0].completions[today] = true;
+      routines[1].completions[today] = true;
+
+      const tasks = [
+        {
+          id: 't-1',
+          title: 'Pagar boleto e revisar planilha mensal',
+          category: 'responsabilidades',
+          date: today,
+          time: '14:00',
+          duration: 30,
+          done: false,
+          notes: 'Verificar vencimentos da semana.',
+          subtasks: []
+        },
+        {
+          id: 't-2',
+          title: 'Separar roupa de treino e garrafa de água',
+          category: 'rotina',
+          date: today,
+          time: '',
+          duration: 15,
+          done: false,
+          notes: 'Deixar pronto para não pular o treino.',
+          subtasks: []
+        }
+      ];
+
+      return {
+        userName: '',
+        theme: 'light',
+        soundEnabled: true,
+        showCharts: true,
+        chartType: 'both',
+        chartDays: 7,
+        donutMode: 'status',
+        categories: DEFAULT_CATEGORIES,
+        routines,
+        tasks
+      };
+    }
+
+    let state = loadState();
+    let ui = {
+      tab: 'hoje',
+      statusFilter: 'todos',
+      catFilter: 'todas',
+      calMode: isDesktopViewport() ? 'semana' : 'dia', // Automático por dispositivo
+      calDate: getTodayStr()
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.routines) && Array.isArray(parsed.tasks)) {
+            return Object.assign(buildStarterData(), parsed);
+          }
+        }
+      } catch (e) { console.warn(e); }
+      return buildStarterData();
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    function getCategory(catId) {
+      return state.categories.find(c => c.id === catId) || state.categories[0] || DEFAULT_CATEGORIES[0];
+    }
+
+    /* ========================================================================
+       3. DOPAMINA (WEB AUDIO API + MICRO-CONFETE + TOAST)
+       ======================================================================== */
+    function playChime(isCelebration = false) {
+      if (!state.soundEnabled) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+        const freqs = isCelebration ? [523.25, 659.25, 783.99, 1046.5] : [587.33, 880];
+        freqs.forEach((f, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(f, now + idx * 0.065);
+          gain.gain.setValueAtTime(0.001, now + idx * 0.065);
+          gain.gain.exponentialRampToValueAtTime(0.1, now + idx * 0.065 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.065 + 0.24);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + idx * 0.065);
+          osc.stop(now + idx * 0.065 + 0.26);
+        });
+      } catch {}
+    }
+
+    let confettiParticles = [];
+    let confettiAnim = null;
+    function fireConfetti() {
+      try {
+        const canvas = document.getElementById('confetti-canvas');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        const colors = ['#10b981', '#4f46e5', '#f97316', '#2563eb', '#8b5cf6', '#f59e0b'];
+        for (let i = 0; i < 60; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 3 + Math.random() * 6.5;
+          confettiParticles.push({
+            x: window.innerWidth / 2,
+            y: window.innerHeight * 0.3,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 3.5,
+            size: 5 + Math.random() * 4,
+            color: colors[Math.floor(Math.random() * colors.length)],
+            alpha: 1,
+            rot: Math.random() * 360,
+            rSpeed: (Math.random() - 0.5) * 10
+          });
+        }
+        const loop = () => {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          confettiParticles = confettiParticles.filter(p => p.alpha > 0.02);
+          confettiParticles.forEach(p => {
+            p.x += p.vx; p.y += p.vy; p.vy += 0.2;
+            p.alpha -= 0.016; p.rot += p.rSpeed;
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, p.alpha);
+            ctx.translate(p.x, p.y);
+            ctx.rotate((p.rot * Math.PI) / 180);
+            ctx.fillStyle = p.color;
+            ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+            ctx.restore();
+          });
+          if (confettiParticles.length > 0) confettiAnim = requestAnimationFrame(loop);
+          else ctx.clearRect(0, 0, canvas.width, canvas.height);
+        };
+        cancelAnimationFrame(confettiAnim);
+        loop();
+      } catch {}
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const root = document.getElementById('toast-root');
+      root.innerHTML = `<div class="toast">${escapeHtml(msg)}</div>`;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { root.innerHTML = ''; }, 2400);
+    }
+
+    /* ========================================================================
+       4. MOTOR DE DADOS & CONSISTÊNCIA
+       ======================================================================== */
+    function getItemsForDate(dateStr) {
+      const items = [];
+      state.routines.forEach(r => {
+        items.push({
+          kind: 'routine', id: r.id, date: dateStr, title: r.title,
+          category: r.category, time: r.time || '', duration: r.duration || 30,
+          done: Boolean(r.completions && r.completions[dateStr]),
+          notes: r.notes || '', subtasks: r.subtasks || []
+        });
+      });
+      state.tasks.filter(t => t.date === dateStr).forEach(t => {
+        items.push({
+          kind: 'task', id: t.id, date: t.date, title: t.title,
+          category: t.category, time: t.time || '', duration: t.duration || 30,
+          done: Boolean(t.done), notes: t.notes || '', subtasks: t.subtasks || []
+        });
+      });
+      return items.sort((a, b) => {
+        const ma = timeToMinutes(a.time), mb = timeToMinutes(b.time);
+        if (ma === null && mb === null) return 0;
+        if (ma === null) return 1;
+        if (mb === null) return -1;
+        return ma - mb;
+      });
+    }
+
+    function isItemOverdue(item) {
+      if (item.done) return false;
+      const today = getTodayStr();
+      if (item.date < today) return true;
+      if (item.date === today && item.time) {
+        const m = timeToMinutes(item.time);
+        if (m !== null && m + (item.duration || 30) < getNowMinutes()) return true;
+      }
+      return false;
+    }
+
+    function calcDayRate(dateStr) {
+      const items = getItemsForDate(dateStr);
+      if (items.length === 0) return { done: 0, total: 0, pct: 0 };
+      const done = items.filter(i => i.done).length;
+      return { done, total: items.length, pct: Math.round((done / items.length) * 100) };
+    }
+
+    function calcGlobalConsistency() {
+      const today = getTodayStr();
+      let activeDays = 0, currentStreak = 0, bestStreak = 0, tempStreak = 0, sumPct14 = 0, totalDoneAll = 0;
+
+      for (let i = 29; i >= 0; i--) {
+        const dStr = addDays(today, -i);
+        const { done, pct } = calcDayRate(dStr);
+        totalDoneAll += done;
+        if (done > 0) {
+          activeDays++; tempStreak++;
+          if (tempStreak > bestStreak) bestStreak = tempStreak;
+        } else if (i > 0) {
+          tempStreak = 0;
+        }
+        if (i < 14) sumPct14 += pct;
+      }
+
+      let cursor = calcDayRate(today).done > 0 ? 0 : 1;
+      while (cursor < 60) {
+        if (calcDayRate(addDays(today, -cursor)).done > 0) { currentStreak++; cursor++; }
+        else break;
+      }
+
+      const avg14 = Math.round(sumPct14 / 14);
+      const level = Math.floor(totalDoneAll / 15) + 1;
+      let status = 'Atenção', badgeClass = 'badge-low';
+      if (avg14 >= 75) { status = 'Consistente'; badgeClass = 'badge-consistent'; }
+      else if (avg14 >= 45) { status = 'Em Ritmo'; badgeClass = 'badge-regular'; }
+
+      return { activeDays, currentStreak, bestStreak, avg14, level, status, badgeClass };
+    }
+
+    function calcRoutineStats(routine, numDays) {
+      const today = getTodayStr();
+      const comp = routine.completions || {};
+      const totalDone = Object.values(comp).filter(Boolean).length;
+      let donePeriod = 0;
+      const daysArr = [];
+      for (let i = numDays - 1; i >= 0; i--) {
+        const dStr = addDays(today, -i);
+        const ok = Boolean(comp[dStr]);
+        if (ok) donePeriod++;
+        daysArr.push({ date: dStr, done: ok });
+      }
+      const pct = Math.round((donePeriod / numDays) * 100);
+      let streak = 0;
+      let idx = comp[today] ? 0 : 1;
+      while (idx < 365) {
+        if (comp[addDays(today, -idx)]) { streak++; idx++; }
+        else break;
+      }
+      let label = 'Baixa', cls = 'badge-low';
+      if (pct >= 75) { label = 'Consistente'; cls = 'badge-consistent'; }
+      else if (pct >= 45) { label = 'Regular'; cls = 'badge-regular'; }
+      return { totalDone, streak, pct, daysArr, label, cls };
+    }
+
+    /* ========================================================================
+       5. AÇÕES DO USUÁRIO
+       ======================================================================== */
+    function toggleItemDone(kind, id, dateStr, ev) {
+      if (ev) ev.stopPropagation();
+      let becameDone = false;
+
+      if (kind === 'routine') {
+        const r = state.routines.find(x => x.id === id);
+        if (!r) return;
+        if (!r.completions) r.completions = {};
+        becameDone = !r.completions[dateStr];
+        if (becameDone) r.completions[dateStr] = true;
+        else delete r.completions[dateStr];
+      } else {
+        const t = state.tasks.find(x => x.id === id);
+        if (!t) return;
+        becameDone = !t.done;
+        t.done = becameDone;
+      }
+
+      saveState();
+
+      if (becameDone) {
+        const { pct, done } = calcDayRate(dateStr);
+        if (pct === 100 && dateStr === getTodayStr()) {
+          playChime(true);
+          fireConfetti();
+          showToast('100% do dia concluído! Excelente!');
+        } else {
+          playChime(false);
+          showToast(`+1 concluído! (${done} feitos)`);
+        }
+      }
+      render();
+    }
+
+    function handleQuickAdd(ev) {
+      ev.preventDefault();
+      const title = (document.getElementById('qa-title')?.value || '').trim();
+      if (!title) return;
+      const category = document.getElementById('qa-cat')?.value || 'rotina';
+      const time = document.getElementById('qa-time')?.value || '';
+      const duration = Number(document.getElementById('qa-dur')?.value) || 30;
+      const isRoutine = Boolean(document.getElementById('qa-repeat')?.checked);
+
+      if (isRoutine) {
+        state.routines.push({
+          id: 'rot-' + Date.now(), title, category, time, duration,
+          notes: '', subtasks: [], completions: {}
+        });
+        showToast('Rotina diária criada!');
+      } else {
+        state.tasks.push({
+          id: 't-' + Date.now(), title, category, date: getTodayStr(),
+          time, duration, done: false, notes: '', subtasks: []
+        });
+        showToast('Tarefa adicionada!');
+      }
+      saveState();
+      render();
+    }
+
+    function toggleChartsVisibility() { state.showCharts = !state.showCharts; saveState(); render(); }
+    function setChartType(t) { state.chartType = t; saveState(); render(); }
+    function setChartDays(d) { state.chartDays = d; saveState(); render(); }
+    function setDonutMode(m) { state.donutMode = m; saveState(); render(); }
+
+    function toggleTheme() {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      saveState();
+      renderChrome();
+    }
+
+    function toggleSound() {
+      state.soundEnabled = !state.soundEnabled;
+      saveState();
+      renderChrome();
+      showToast(state.soundEnabled ? 'Som ativado' : 'Som silenciado');
+    }
+
+    function setTab(tab) {
+      ui.tab = tab;
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    /* ========================================================================
+       6. GRÁFICOS OPCIONAIS (SVG PURO)
+       ======================================================================== */
+    function renderLineChartSVG() {
+      const days = state.chartDays || 7;
+      const today = getTodayStr();
+      const points = [];
+      for (let i = days - 1; i >= 0; i--) {
+        const dStr = addDays(today, -i);
+        const { pct, done, total } = calcDayRate(dStr);
+        points.push({ label: i === 0 ? 'Hoje' : formatDateShortBR(dStr), pct, done, total });
+      }
+
+      const W = 520, H = 185, padL = 34, padR = 14, padT = 16, padB = 28;
+      const innerW = W - padL - padR, innerH = H - padT - padB;
+
+      const coords = points.map((p, idx) => ({
+        ...p,
+        x: padL + (points.length > 1 ? (idx / (points.length - 1)) * innerW : innerW / 2),
+        y: padT + innerH - (p.pct / 100) * innerH
+      }));
+
+      const linePath = coords.map((c, i) => `${i === 0 ? 'M' : 'L'} ${c.x.toFixed(1)} ${c.y.toFixed(1)}`).join(' ');
+      const areaPath = `${linePath} L ${coords[coords.length - 1].x.toFixed(1)} ${(padT + innerH).toFixed(1)} L ${coords[0].x.toFixed(1)} ${(padT + innerH).toFixed(1)} Z`;
+
+      const yTicks = [0, 50, 100].map(v => {
+        const y = padT + innerH - (v / 100) * innerH;
+        return `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="var(--border)" stroke-dasharray="3 3" />
+                <text x="${padL - 7}" y="${y + 4}" text-anchor="end" font-size="10" fill="var(--text-muted)">${v}%</text>`;
+      }).join('');
+
+      const xLabels = coords.map((c, idx) => {
+        if (days === 14 && idx % 2 !== 0 && idx !== coords.length - 1) return '';
+        return `<text x="${c.x}" y="${H - 7}" text-anchor="middle" font-size="10" fill="var(--text-muted)">${c.label}</text>`;
+      }).join('');
+
+      const dots = coords.map(c => `
+        <circle cx="${c.x}" cy="${c.y}" r="4.2" fill="var(--accent)" stroke="var(--bg-surface)" stroke-width="2">
+          <title>${c.label}: ${c.pct}% (${c.done}/${c.total} feitos)</title>
+        </circle>
+      `).join('');
+
+      return `
+        <div class="chart-box">
+          <div class="chart-header">
+            <h3 class="chart-title">Evolução em Linha</h3>
+            <div class="pills-row">
+              <button class="pill ${days === 7 ? 'active' : ''}" style="padding:3px 9px;font-size:0.72rem;" onclick="setChartDays(7)">7d</button>
+              <button class="pill ${days === 14 ? 'active' : ''}" style="padding:3px 9px;font-size:0.72rem;" onclick="setChartDays(14)">14d</button>
+            </div>
+          </div>
+          <svg class="svg-chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">
+            <defs>
+              <linearGradient id="lineAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="var(--accent)" stop-opacity="0.25" />
+                <stop offset="100%" stop-color="var(--accent)" stop-opacity="0.01" />
+              </linearGradient>
+            </defs>
+            ${yTicks}
+            <path d="${areaPath}" fill="url(#lineAreaGrad)" />
+            <path d="${linePath}" fill="none" stroke="var(--accent)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+            ${dots}
+            ${xLabels}
+          </svg>
+        </div>
+      `;
+    }
+
+    function renderDonutChartSVG() {
+      const items = getItemsForDate(getTodayStr());
+      const mode = state.donutMode || 'status';
+      let segments = [], centerLabel = '', centerSub = '';
+
+      if (mode === 'status') {
+        const done = items.filter(i => i.done).length;
+        const pending = items.length - done;
+        const pct = items.length ? Math.round((done / items.length) * 100) : 0;
+        centerLabel = `${pct}%`; centerSub = 'Feito hoje';
+        segments = [
+          { label: 'Feito', value: done, color: '#10b981' },
+          { label: 'Falta Fazer', value: pending, color: '#cbd5e1' }
+        ];
+      } else {
+        const counts = {};
+        items.filter(i => i.done).forEach(i => { counts[i.category] = (counts[i.category] || 0) + 1; });
+        const totalDone = Object.values(counts).reduce((a, b) => a + b, 0);
+        centerLabel = String(totalDone); centerSub = 'Feitos';
+        segments = state.categories.map(c => ({ label: c.name, value: counts[c.id] || 0, color: c.color })).filter(s => s.value > 0);
+        if (segments.length === 0) segments = [{ label: 'Nenhum feito', value: 1, color: '#cbd5e1' }];
+      }
+
+      const total = segments.reduce((a, b) => a + b.value, 0) || 1;
+      const R = 50, C = 2 * Math.PI * R;
+      let offset = 0;
+
+      const circles = segments.map(s => {
+        const dash = (s.value / total) * C;
+        const el = `<circle cx="68" cy="68" r="${R}" fill="none" stroke="${s.color}" stroke-width="16" stroke-dasharray="${dash.toFixed(2)} ${(C - dash).toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 68 68)"><title>${s.label}: ${s.value}</title></circle>`;
+        offset += dash;
+        return el;
+      }).join('');
+
+      const legend = segments.map(s => `
+        <div class="legend-item">
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span class="legend-dot" style="background:${s.color};"></span>
+            <span>${escapeHtml(s.label)}</span>
+          </div>
+          <strong>${s.value} (${Math.round((s.value / total) * 100)}%)</strong>
+        </div>
+      `).join('');
+
+      return `
+        <div class="chart-box">
+          <div class="chart-header">
+            <h3 class="chart-title">Gráfico Redondo</h3>
+            <div class="pills-row">
+              <button class="pill ${mode === 'status' ? 'active' : ''}" style="padding:3px 9px;font-size:0.72rem;" onclick="setDonutMode('status')">Status</button>
+              <button class="pill ${mode === 'category' ? 'active' : ''}" style="padding:3px 9px;font-size:0.72rem;" onclick="setDonutMode('category')">Categorias</button>
+            </div>
+          </div>
+          <div class="donut-layout">
+            <svg width="136" height="136" viewBox="0 0 136 136">
+              <circle cx="68" cy="68" r="${R}" fill="none" stroke="var(--bg-subtle)" stroke-width="16" />
+              ${circles}
+              <text x="68" y="65" text-anchor="middle" font-size="20" font-weight="800" fill="var(--text-primary)">${centerLabel}</text>
+              <text x="68" y="82" text-anchor="middle" font-size="10" fill="var(--text-muted)">${centerSub}</text>
+            </svg>
+            <div class="donut-legend">${legend}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderOptionalChartsBlock(forceSingleCol = false) {
+      if (!state.showCharts) return '';
+      const t = state.chartType || 'both';
+      return `
+        <section class="charts-section">
+          <div class="pills-row">
+            <button class="pill ${t === 'line' ? 'active' : ''}" onclick="setChartType('line')">Linha</button>
+            <button class="pill ${t === 'donut' ? 'active' : ''}" onclick="setChartType('donut')">Redondo</button>
+            <button class="pill ${t === 'both' ? 'active' : ''}" onclick="setChartType('both')">Ambos</button>
+          </div>
+          <div class="charts-grid ${(!forceSingleCol && t === 'both') ? 'both' : ''}">
+            ${t === 'line' || t === 'both' ? renderLineChartSVG() : ''}
+            ${t === 'donut' || t === 'both' ? renderDonutChartSVG() : ''}
+          </div>
+        </section>
+      `;
+    }
+
+    /* ========================================================================
+       7. PAINÉIS DA COLUNA DIREITA NO DESKTOP (MINI-AGENDA + CONSISTÊNCIA 7D)
+       ======================================================================== */
+    function renderDesktopMiniAgenda() {
+      const today = getTodayStr();
+      const items = getItemsForDate(today).filter(i => i.time);
+      const startHour = 6, endHour = 22, hourH = 44;
+      const hours = [];
+      for (let h = startHour; h <= endHour; h++) hours.push(h);
+
+      const nowMin = getNowMinutes();
+      const showNow = nowMin >= startHour * 60 && nowMin <= (endHour + 1) * 60;
+      const nowTop = ((nowMin - startHour * 60) / 60) * hourH;
+
+      const slots = hours.map((h, idx) => `
+        <div style="position:absolute;top:${idx * hourH}px;height:${hourH}px;left:0;right:0;border-bottom:1px solid var(--border);display:flex;cursor:pointer;"
+             onclick="openScheduleModal('${today}', '${String(h).padStart(2, '0')}:00')" title="Agendar às ${String(h).padStart(2, '0')}:00">
+          <div style="width:46px;padding:3px 6px 0 0;text-align:right;font-size:0.68rem;color:var(--text-muted);border-right:1px solid var(--border);background:var(--bg-subtle);flex-shrink:0;">
+            ${String(h).padStart(2, '0')}:00
+          </div>
+        </div>
+      `).join('');
+
+      const blocks = items.map(item => {
+        const mins = timeToMinutes(item.time);
+        if (mins === null || mins < startHour * 60 || mins > (endHour + 1) * 60) return '';
+        const top = ((mins - startHour * 60) / 60) * hourH + 2;
+        const height = Math.max(24, ((item.duration || 30) / 60) * hourH - 4);
+        const cat = getCategory(item.category);
+        const bg = item.done ? 'var(--success-soft)' : cat.soft;
+        const borderCol = item.done ? 'var(--success)' : cat.color;
+
+        return `
+          <div class="cal-block ${item.done ? 'done' : ''}"
+               style="top:${top}px;height:${height}px;left:52px;right:6px;background:${bg};border-left-color:${borderCol};color:var(--text-primary);"
+               onclick="openDetailDrawer('${item.kind}', '${item.id}', '${today}')">
+            <button onclick="toggleItemDone('${item.kind}', '${item.id}', '${today}', event)" style="padding:0;font-size:0.8rem;color:${item.done ? 'var(--success)' : 'var(--text-secondary)'};">${item.done ? '☑' : '☐'}</button>
+            <div style="min-width:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;${item.done ? 'text-decoration:line-through;' : ''}">
+              ${item.time} • ${escapeHtml(item.title)}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const nowLine = showNow ? `<div class="cal-now-line" style="top:${nowTop}px;left:46px;"><div class="cal-now-dot"></div></div>` : '';
+
+      return `
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">🕒 Mini-Agenda de Hoje</h3>
+            <button class="btn btn-secondary btn-sm" onclick="setTab('calendario')">Abrir Calendário</button>
+          </div>
+          <div class="mini-timeline-wrap">
+            <div class="mini-timeline-inner" style="height:${hours.length * hourH}px;">
+              ${slots}${nowLine}${blocks}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderDesktopCompactConsistency() {
+      const rows = state.routines.slice(0, 5).map(r => {
+        const cat = getCategory(r.category);
+        const st = calcRoutineStats(r, 7);
+        const sqs = st.daysArr.map(d => `
+          <button class="day-sq ${d.done ? 'done' : ''}"
+                  style="width:16px;height:16px;${d.done ? `background:${cat.color};` : ''}"
+                  title="${formatDateShortBR(d.date)}"
+                  onclick="toggleItemDone('routine', '${r.id}', '${d.date}', event)"></button>
+        `).join('');
+        return `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--border);">
+            <div style="min-width:0;flex:1;">
+              <div style="font-size:0.82rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(r.title)}</div>
+              <div style="font-size:0.7rem;color:var(--text-muted);">🔥 ${st.streak}d • ${st.totalDone} feitos</div>
+            </div>
+            <div style="display:flex;gap:3px;flex-shrink:0;">${sqs}</div>
+          </div>
+        `;
+      }).join('');
+
+      return `
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">🔥 Consistência (7 dias)</h3>
+            <button class="btn btn-secondary btn-sm" onclick="setTab('consistencia')">Ver tudo</button>
+          </div>
+          ${rows || '<p style="font-size:0.82rem;color:var(--text-muted);margin:0;">Sem rotinas ainda.</p>'}
+        </div>
+      `;
+    }
+
+    /* ========================================================================
+       8. VIEWS PRINCIPAIS
+       ======================================================================== */
+    function renderHojeView() {
+      const today = getTodayStr();
+      const allToday = getItemsForDate(today);
+      const doneCount = allToday.filter(i => i.done).length;
+      const pendingCount = allToday.length - doneCount;
+      const pct = allToday.length ? Math.round((doneCount / allToday.length) * 100) : 0;
+      const global = calcGlobalConsistency();
+      const desktop = isDesktopViewport();
+
+      const filtered = allToday.filter(i => {
+        if (ui.statusFilter === 'feitos' && !i.done) return false;
+        if (ui.statusFilter === 'pendentes' && i.done) return false;
+        if (ui.catFilter !== 'todas' && i.category !== ui.catFilter) return false;
+        return true;
+      });
+
+      const catOptions = state.categories.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
+      const catPills = state.categories.map(c => `
+        <button class="pill ${ui.catFilter === c.id ? 'active' : ''}" onclick="ui.catFilter='${c.id}';render();">
+          <span style="width:7px;height:7px;border-radius:50%;background:${ui.catFilter === c.id ? '#fff' : c.color};"></span>
+          ${escapeHtml(c.name)}
+        </button>
+      `).join('');
+
+      const tasksHtml = filtered.length === 0
+        ? `<div class="card" style="text-align:center;padding:30px;color:var(--text-muted);">Nenhum item com esse filtro.</div>`
+        : filtered.map(item => {
+            const cat = getCategory(item.category);
+            const overdue = isItemOverdue(item);
+            const subsDone = (item.subtasks || []).filter(s => s.done).length;
+            const subsTotal = (item.subtasks || []).length;
+            return `
+              <div class="task-card ${item.done ? 'done' : ''} ${overdue ? 'overdue' : ''}"
+                   onclick="openDetailDrawer('${item.kind}', '${item.id}', '${today}')">
+                <button class="check-btn" onclick="toggleItemDone('${item.kind}', '${item.id}', '${today}', event)" title="Marcar como feito">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                </button>
+                <div class="task-body">
+                  <div class="task-title">${escapeHtml(item.title)}</div>
+                  <div class="task-meta">
+                    <span class="cat-badge" style="background:${cat.soft};color:${cat.color};">${escapeHtml(cat.name)}</span>
+                    ${item.time ? `<span>🕒 ${item.time} (${item.duration}m)</span>` : ''}
+                    ${item.kind === 'routine' ? `<span>↻ Rotina</span>` : ''}
+                    ${overdue ? `<span style="color:var(--danger);font-weight:700;">Passou da hora</span>` : ''}
+                    ${subsTotal > 0 ? `<span>☑ ${subsDone}/${subsTotal}</span>` : ''}
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('');
+
+      return `
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Olá, ${escapeHtml(state.userName || 'visitante')}</h1>
+            <p class="page-subtitle">${formatDateLongBR(today)}</p>
+          </div>
+          <label class="switch-wrap" onclick="toggleChartsVisibility()">
+            <span>Gráficos</span>
+            <span class="switch ${state.showCharts ? 'on' : ''}"></span>
+          </label>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">Feito Hoje</div>
+            <div class="kpi-value" style="color:var(--success);">${doneCount}</div>
+            <div class="kpi-sub">de ${allToday.length} itens</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Falta Fazer</div>
+            <div class="kpi-value">${pendingCount}</div>
+            <div class="kpi-sub">pendentes no dia</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Taxa do Dia</div>
+            <div class="kpi-value" style="color:var(--accent);">${pct}%</div>
+            <div class="progress-track"><div class="progress-fill" style="width:${pct}%;"></div></div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Dias Seguidos</div>
+            <div class="kpi-value" style="color:#f97316;">🔥 ${global.currentStreak}</div>
+            <div class="kpi-sub">Recorde: ${global.bestStreak} dias</div>
+          </div>
+        </div>
+
+        ${!desktop ? renderOptionalChartsBlock() : ''}
+
+        <div class="desktop-two-col">
+          <div>
+            <form class="quick-add" onsubmit="handleQuickAdd(event)">
+              <div class="quick-add-top">
+                <input id="qa-title" class="input" type="text" placeholder="Nova tarefa, treino, estudo, cardio ou projeto..." required />
+                <button type="submit" class="btn btn-primary">+ Adicionar</button>
+              </div>
+              <div class="quick-add-meta">
+                <select id="qa-cat" class="select">${catOptions}</select>
+                <input id="qa-time" class="input" type="time" title="Horário" />
+                <select id="qa-dur" class="select">
+                  <option value="15">15m</option>
+                  <option value="30" selected>30m</option>
+                  <option value="45">45m</option>
+                  <option value="60">1h</option>
+                  <option value="90">1h30</option>
+                  <option value="120">2h</option>
+                </select>
+                <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.8rem;font-weight:600;color:var(--text-secondary);cursor:pointer;margin-left:auto;">
+                  <input id="qa-repeat" type="checkbox" style="width:15px;height:15px;accent-color:var(--accent);" />
+                  Rotina diária
+                </label>
+              </div>
+            </form>
+
+            <div class="pills-row" style="margin-bottom:8px;">
+              <button class="pill ${ui.statusFilter === 'todos' ? 'active' : ''}" onclick="ui.statusFilter='todos';render();">Todas (${allToday.length})</button>
+              <button class="pill ${ui.statusFilter === 'pendentes' ? 'active' : ''}" onclick="ui.statusFilter='pendentes';render();">Pendentes (${pendingCount})</button>
+              <button class="pill ${ui.statusFilter === 'feitos' ? 'active' : ''}" onclick="ui.statusFilter='feitos';render();">Feitas (${doneCount})</button>
+            </div>
+
+            <div class="pills-row">
+              <button class="pill ${ui.catFilter === 'todas' ? 'active' : ''}" onclick="ui.catFilter='todas';render();">Todas categorias</button>
+              ${catPills}
+            </div>
+
+            <div class="task-list">${tasksHtml}</div>
+          </div>
+
+          <div class="col-right-stack">
+            ${renderDesktopMiniAgenda()}
+            ${renderDesktopCompactConsistency()}
+            ${desktop ? renderOptionalChartsBlock(true) : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCalendarioView() {
+      const startHour = 5, endHour = 23, hourH = 56;
+      const hours = [];
+      for (let h = startHour; h <= endHour; h++) hours.push(h);
+
+      const today = getTodayStr();
+      const baseDate = ui.calDate || today;
+      let days = [baseDate];
+
+      if (ui.calMode === 'semana') {
+        const [y, m, d] = baseDate.split('-').map(Number);
+        const dt = new Date(y, m - 1, d, 12, 0, 0);
+        const sunday = addDays(baseDate, -dt.getDay());
+        days = [];
+        for (let i = 0; i < 7; i++) days.push(addDays(sunday, i));
+      }
+
+      const unscheduled = getItemsForDate(baseDate).filter(i => !i.time);
+      const unscheduledHtml = unscheduled.length > 0 ? `
+        <div class="cal-unscheduled">
+          <div class="cal-unscheduled-title">Sem horário definido (${formatDateShortBR(baseDate)})</div>
+          <div class="pills-row">
+            ${unscheduled.map(item => {
+              const cat = getCategory(item.category);
+              return `<button class="pill" style="border-color:${cat.color};background:${item.done ? 'var(--success-soft)' : 'var(--bg-surface)'};" onclick="openDetailDrawer('${item.kind}','${item.id}','${baseDate}')">
+                <span>${item.done ? '✓' : '○'}</span>
+                <span style="${item.done ? 'text-decoration:line-through;' : ''}">${escapeHtml(item.title)}</span>
+              </button>`;
+            }).join('')}
+          </div>
+        </div>
+      ` : '';
+
+      const nowMin = getNowMinutes();
+      const showNow = nowMin >= startHour * 60 && nowMin <= (endHour + 1) * 60;
+      const nowTop = ((nowMin - startHour * 60) / 60) * hourH;
+      const gridCols = `56px repeat(${days.length}, minmax(0, 1fr))`;
+
+      const headerCells = days.map(dStr => {
+        const [y, m, d] = dStr.split('-').map(Number);
+        const dt = new Date(y, m - 1, d, 12, 0, 0);
+        return `<div class="cal-header-cell ${dStr === today ? 'is-today' : ''}">
+          <div>${WEEKDAYS_SHORT[dt.getDay()]}</div>
+          <div style="font-size:0.95rem;margin-top:2px;">${d}/${String(m).padStart(2, '0')}</div>
+        </div>`;
+      }).join('');
+
+      const timeLabels = hours.map((h, idx) => `<div class="cal-hour-label" style="top:${idx * hourH}px;height:${hourH}px;">${String(h).padStart(2, '0')}:00</div>`).join('');
+
+      const dayCols = days.map(dStr => {
+        const items = getItemsForDate(dStr).filter(i => i.time);
+        const slots = hours.map((h, idx) => {
+          const hh = String(h).padStart(2, '0') + ':00';
+          return `<div class="cal-slot" style="top:${idx * hourH}px;height:${hourH}px;" onclick="openScheduleModal('${dStr}','${hh}')" title="Agendar às ${hh}"></div>`;
+        }).join('');
+
+        const blocks = items.map(item => {
+          const mins = timeToMinutes(item.time);
+          if (mins === null || mins < startHour * 60 || mins > (endHour + 1) * 60) return '';
+          const top = ((mins - startHour * 60) / 60) * hourH + 2;
+          const height = Math.max(25, ((item.duration || 30) / 60) * hourH - 4);
+          const cat = getCategory(item.category);
+          const overdue = isItemOverdue(item);
+          const bg = item.done ? 'var(--success-soft)' : cat.soft;
+          const borderCol = item.done ? 'var(--success)' : (overdue ? 'var(--danger)' : cat.color);
+
+          return `<div class="cal-block ${item.done ? 'done' : ''} ${overdue ? 'overdue' : ''}"
+                       style="top:${top}px;height:${height}px;background:${bg};border-left-color:${borderCol};color:var(--text-primary);"
+                       onclick="openDetailDrawer('${item.kind}','${item.id}','${dStr}')">
+            <button onclick="toggleItemDone('${item.kind}','${item.id}','${dStr}',event)" style="font-size:0.82rem;color:${item.done ? 'var(--success)' : 'var(--text-secondary)'};padding:0;line-height:1;">${item.done ? '☑' : '☐'}</button>
+            <div style="min-width:0;flex:1;">
+              <div style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;${item.done ? 'text-decoration:line-through;' : ''}">${escapeHtml(item.title)}</div>
+              ${height >= 38 ? `<div style="font-size:0.66rem;color:var(--text-secondary);">${item.time} • ${item.duration}m</div>` : ''}
+            </div>
+          </div>`;
+        }).join('');
+
+        const nowLine = (dStr === today && showNow) ? `<div class="cal-now-line" style="top:${nowTop}px;"><div class="cal-now-dot"></div></div>` : '';
+        return `<div class="cal-day-col">${slots}${nowLine}${blocks}</div>`;
+      }).join('');
+
+      const step = ui.calMode === 'semana' ? 7 : 1;
+
+      return `
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Calendário com Hora</h1>
+            <p class="page-subtitle">${ui.calMode === 'dia' ? formatDateLongBR(baseDate) : `Semana de ${formatDateShortBR(days[0])} a ${formatDateShortBR(days[6])}`}</p>
+          </div>
+          <div class="pills-row">
+            <button class="btn btn-secondary btn-sm" onclick="ui.calDate=addDays(ui.calDate,-${step});render();">‹ Anterior</button>
+            <button class="btn btn-secondary btn-sm" onclick="ui.calDate=getTodayStr();render();">Hoje</button>
+            <button class="btn btn-secondary btn-sm" onclick="ui.calDate=addDays(ui.calDate,${step});render();">Próximo ›</button>
+            <button class="pill ${ui.calMode === 'dia' ? 'active' : ''}" onclick="ui.calMode='dia';render();">Dia</button>
+            <button class="pill ${ui.calMode === 'semana' ? 'active' : ''}" onclick="ui.calMode='semana';render();">Semana</button>
+          </div>
+        </div>
+        ${unscheduledHtml}
+        <div class="cal-grid-wrap">
+          <div class="cal-grid-inner ${ui.calMode === 'semana' ? 'week-mode' : ''}">
+            <div class="cal-header-row" style="grid-template-columns:${gridCols};">
+              <div class="cal-header-cell">Hora</div>
+              ${headerCells}
+            </div>
+            <div class="cal-body-grid" style="grid-template-columns:${gridCols};height:${hours.length * hourH}px;">
+              <div class="cal-time-col">${timeLabels}</div>
+              ${dayCols}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderConsistenciaView() {
+      const global = calcGlobalConsistency();
+      const numDays = isDesktopViewport() ? 21 : 14;
+
+      const cardsHtml = state.routines.length === 0
+        ? `<div class="card" style="text-align:center;color:var(--text-muted);">Adicione rotinas diárias para acompanhar sua consistência.</div>`
+        : state.routines.map(r => {
+            const cat = getCategory(r.category);
+            const st = calcRoutineStats(r, numDays);
+            const squares = st.daysArr.map(d => `
+              <button class="day-sq ${d.done ? 'done' : ''}"
+                      style="${d.done ? `background:${cat.color};` : ''}"
+                      title="${formatDateShortBR(d.date)} — ${d.done ? 'Feito' : 'Não feito'}"
+                      onclick="toggleItemDone('routine','${r.id}','${d.date}',event)"></button>
+            `).join('');
+
+            return `
+              <div class="consistency-card">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
+                  <div>
+                    <span class="cat-badge" style="background:${cat.soft};color:${cat.color};margin-bottom:5px;">${escapeHtml(cat.name)}</span>
+                    <div style="font-weight:700;font-size:0.98rem;">${escapeHtml(r.title)}</div>
+                  </div>
+                  <span class="status-badge ${st.cls}">${st.label} (${st.pct}%)</span>
+                </div>
+                <div style="display:flex;gap:16px;margin-top:10px;font-size:0.82rem;color:var(--text-secondary);">
+                  <span><strong>${st.totalDone}</strong> dias feitos</span>
+                  <span>🔥 <strong>${st.streak}</strong> dias seguidos</span>
+                </div>
+                <div class="day-squares" style="grid-template-columns:repeat(${numDays}, 1fr);">${squares}</div>
+                <div style="display:flex;justify-content:space-between;font-size:0.7rem;color:var(--text-muted);margin-top:6px;">
+                  <span>${numDays} dias atrás</span>
+                  <span>Clique nos quadrados para editar</span>
+                  <span>Hoje</span>
+                </div>
+              </div>
+            `;
+          }).join('');
+
+      return `
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Consistência & Dias Feitos</h1>
+            <p class="page-subtitle">Acompanhe quantos dias você cumpriu suas rotinas e manteve o ritmo.</p>
+          </div>
+          <label class="switch-wrap" onclick="toggleChartsVisibility()">
+            <span>Gráficos</span>
+            <span class="switch ${state.showCharts ? 'on' : ''}"></span>
+          </label>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card"><div class="kpi-label">Dias Ativos (30d)</div><div class="kpi-value">${global.activeDays}</div><div class="kpi-sub">dias com entregas</div></div>
+          <div class="kpi-card"><div class="kpi-label">Sequência Atual</div><div class="kpi-value" style="color:#f97316;">🔥 ${global.currentStreak}</div><div class="kpi-sub">dias seguidos</div></div>
+          <div class="kpi-card"><div class="kpi-label">Melhor Sequência</div><div class="kpi-value" style="color:var(--accent);">${global.bestStreak}</div><div class="kpi-sub">recorde pessoal</div></div>
+          <div class="kpi-card"><div class="kpi-label">Consistência (14d)</div><div class="kpi-value">${global.avg14}% <span class="status-badge ${global.badgeClass}">${global.status}</span></div><div class="kpi-sub">média dos últimos 14 dias</div></div>
+        </div>
+
+        ${renderOptionalChartsBlock()}
+        <div class="consistency-list">${cardsHtml}</div>
+      `;
+    }
+
+    function renderGraficosView() {
+      return `
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Gráficos Opcionais</h1>
+            <p class="page-subtitle">Escolha gráfico em linha, redondo, ambos ou desative quando quiser foco total.</p>
+          </div>
+          <label class="switch-wrap" onclick="toggleChartsVisibility()">
+            <span>Exibir Gráficos</span>
+            <span class="switch ${state.showCharts ? 'on' : ''}"></span>
+          </label>
+        </div>
+        ${state.showCharts
+          ? renderOptionalChartsBlock()
+          : `<div class="card" style="text-align:center;padding:44px;">
+               <p style="font-size:0.98rem;font-weight:600;margin:0 0 12px;">Os gráficos estão desativados.</p>
+               <button class="btn btn-primary" onclick="toggleChartsVisibility()">Ativar Gráficos</button>
+             </div>`
+        }
+      `;
+    }
+
+    /* ========================================================================
+       9. MODAIS & DRAWER
+       ======================================================================== */
+    function closeModal() { document.getElementById('modal-root').innerHTML = ''; }
+
+    function openNameModal(isFirstVisit = false) {
+      document.getElementById('modal-root').innerHTML = `
+        <div class="backdrop">
+          <form class="modal" onsubmit="saveUserName(event)">
+            <h2 style="margin:0 0 6px;font-size:1.3rem;">${isFirstVisit ? 'Bem-vindo ao Ritmo' : 'Editar seu nome'}</h2>
+            <p style="margin:0 0 16px;font-size:0.88rem;color:var(--text-secondary);">Sem cadastro ou senha. Tudo fica salvo direto no seu navegador.</p>
+            <div class="form-group">
+              <label class="form-label">Qual é o seu nome?</label>
+              <input id="input-username" class="input" type="text" value="${escapeHtml(state.userName)}" placeholder="Digite seu nome..." required autofocus />
+            </div>
+            <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px;">
+              ${!isFirstVisit ? `<button type="button" class="btn btn-secondary" onclick="closeModal()">Cancelar</button>` : ''}
+              <button type="submit" class="btn btn-primary">Começar</button>
+            </div>
+          </form>
+        </div>
+      `;
+      setTimeout(() => document.getElementById('input-username')?.focus(), 40);
+    }
+
+    function saveUserName(ev) {
+      ev.preventDefault();
+      const val = (document.getElementById('input-username')?.value || '').trim();
+      if (!val) return;
+      state.userName = val;
+      saveState();
+      closeModal();
+      render();
+    }
+
+    function openScheduleModal(dateStr, timeStr) {
+      const catOptions = state.categories.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
+      document.getElementById('modal-root').innerHTML = `
+        <div class="backdrop" onclick="if(event.target===this)closeModal()">
+          <form class="modal" onsubmit="saveScheduledTask(event)">
+            <h3 style="margin:0 0 14px;font-size:1.1rem;">Agendar Tarefa ou Rotina</h3>
+            <div class="form-group">
+              <label class="form-label">Título</label>
+              <input id="sc-title" class="input" type="text" placeholder="Ex: Treino, Estudo, Projeto..." required autofocus />
+            </div>
+            <div class="form-row-2">
+              <div class="form-group"><label class="form-label">Data</label><input id="sc-date" class="input" type="date" value="${dateStr}" required /></div>
+              <div class="form-group"><label class="form-label">Horário</label><input id="sc-time" class="input" type="time" value="${timeStr}" /></div>
+            </div>
+            <div class="form-row-2">
+              <div class="form-group"><label class="form-label">Categoria</label><select id="sc-cat" class="select">${catOptions}</select></div>
+              <div class="form-group">
+                <label class="form-label">Duração</label>
+                <select id="sc-dur" class="select">
+                  <option value="30">30 min</option>
+                  <option value="45">45 min</option>
+                  <option value="60" selected>1 hora</option>
+                  <option value="90">1h 30m</option>
+                  <option value="120">2 horas</option>
+                </select>
+              </div>
+            </div>
+            <label style="display:flex;align-items:center;gap:8px;font-size:0.84rem;font-weight:600;margin:6px 0 14px;cursor:pointer;">
+              <input id="sc-repeat" type="checkbox" style="width:16px;height:16px;accent-color:var(--accent);" />
+              Repetir todos os dias (Rotina)
+            </label>
+            <div style="display:flex;justify-content:flex-end;gap:10px;">
+              <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancelar</button>
+              <button type="submit" class="btn btn-primary">Salvar</button>
+            </div>
+          </form>
+        </div>
+      `;
+    }
+
+    function saveScheduledTask(ev) {
+      ev.preventDefault();
+      const title = (document.getElementById('sc-title')?.value || '').trim();
+      if (!title) return;
+      const isRot = Boolean(document.getElementById('sc-repeat')?.checked);
+      const time = document.getElementById('sc-time').value;
+      const category = document.getElementById('sc-cat').value;
+      const duration = Number(document.getElementById('sc-dur').value) || 60;
+
+      if (isRot) {
+        state.routines.push({ id: 'rot-' + Date.now(), title, category, time, duration, notes: '', subtasks: [], completions: {} });
+        showToast('Rotina diária criada!');
+      } else {
+        state.tasks.push({ id: 't-' + Date.now(), title, date: document.getElementById('sc-date').value, time, category, duration, done: false, notes: '', subtasks: [] });
+        showToast('Agendado no calendário!');
+      }
+      saveState();
+      closeModal();
+      render();
+    }
+
+    function openDetailDrawer(kind, id, dateStr) {
+      const source = kind === 'routine' ? state.routines.find(r => r.id === id) : state.tasks.find(t => t.id === id);
+      if (!source) return;
+      const isDone = kind === 'routine' ? Boolean(source.completions && source.completions[dateStr]) : Boolean(source.done);
+      const catOptions = state.categories.map(c => `<option value="${c.id}" ${c.id === source.category ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('');
+      const subsHtml = (source.subtasks || []).map(s => `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;background:var(--bg-subtle);border-radius:8px;margin-bottom:6px;">
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;flex:1;font-size:0.84rem;">
+            <input type="checkbox" ${s.done ? 'checked' : ''} onchange="toggleSubtask('${kind}','${id}','${s.id}','${dateStr}')" />
+            <span style="${s.done ? 'text-decoration:line-through;color:var(--text-muted);' : ''}">${escapeHtml(s.text)}</span>
+          </label>
+          <button onclick="removeSubtask('${kind}','${id}','${s.id}','${dateStr}')" style="color:var(--danger);font-weight:700;">×</button>
+        </div>
+      `).join('');
+
+      document.getElementById('modal-root').innerHTML = `
+        <div class="drawer-backdrop" onclick="if(event.target===this)closeModal()">
+          <div class="drawer">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <button class="btn btn-sm ${isDone ? 'btn-primary' : 'btn-secondary'}" onclick="toggleItemDone('${kind}','${id}','${dateStr}');openDetailDrawer('${kind}','${id}','${dateStr}');">
+                ${isDone ? '✓ Concluído' : 'Marcar como Feito'}
+              </button>
+              <button class="btn btn-secondary btn-sm" onclick="closeModal()">Fechar</button>
+            </div>
+            <div class="form-group"><label class="form-label">Título</label><input class="input" value="${escapeHtml(source.title)}" onchange="updateItemField('${kind}','${id}','title',this.value)" /></div>
+            <div class="form-row-2">
+              <div class="form-group"><label class="form-label">Categoria</label><select class="select" onchange="updateItemField('${kind}','${id}','category',this.value)">${catOptions}</select></div>
+              <div class="form-group"><label class="form-label">Horário</label><input class="input" type="time" value="${source.time || ''}" onchange="updateItemField('${kind}','${id}','time',this.value)" /></div>
+            </div>
+            <div class="form-group"><label class="form-label">Duração (min)</label><input class="input" type="number" min="5" step="5" value="${source.duration || 30}" onchange="updateItemField('${kind}','${id}','duration',Number(this.value)||30)" /></div>
+            <div class="form-group"><label class="form-label">Notas</label><textarea class="textarea" rows="3" onchange="updateItemField('${kind}','${id}','notes',this.value)">${escapeHtml(source.notes || '')}</textarea></div>
+            <div>
+              <div class="form-label" style="margin-bottom:7px;">Checklist</div>
+              ${subsHtml}
+              <form onsubmit="addSubtask(event,'${kind}','${id}','${dateStr}')" style="display:flex;gap:6px;margin-top:6px;">
+                <input id="new-sub-input" class="input" placeholder="Adicionar passo..." style="padding:7px 10px;font-size:0.82rem;" />
+                <button type="submit" class="btn btn-secondary btn-sm">+</button>
+              </form>
+            </div>
+            <div style="margin-top:auto;padding-top:14px;border-top:1px solid var(--border);display:flex;justify-content:space-between;">
+              <button class="btn btn-danger btn-sm" onclick="deleteItem('${kind}','${id}')">Excluir</button>
+              <button class="btn btn-primary btn-sm" onclick="closeModal()">Concluir</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function updateItemField(kind, id, field, value) {
+      const item = (kind === 'routine' ? state.routines : state.tasks).find(x => x.id === id);
+      if (!item) return;
+      item[field] = value;
+      saveState(); render();
+    }
+
+    function addSubtask(ev, kind, id, dateStr) {
+      ev.preventDefault();
+      const text = (document.getElementById('new-sub-input')?.value || '').trim();
+      if (!text) return;
+      const item = (kind === 'routine' ? state.routines : state.tasks).find(x => x.id === id);
+      if (!item) return;
+      if (!item.subtasks) item.subtasks = [];
+      item.subtasks.push({ id: 'st-' + Date.now(), text, done: false });
+      saveState(); render(); openDetailDrawer(kind, id, dateStr);
+    }
+
+    function toggleSubtask(kind, id, subId, dateStr) {
+      const item = (kind === 'routine' ? state.routines : state.tasks).find(x => x.id === id);
+      const sub = item?.subtasks?.find(s => s.id === subId);
+      if (!sub) return;
+      sub.done = !sub.done;
+      saveState(); render(); openDetailDrawer(kind, id, dateStr);
+    }
+
+    function removeSubtask(kind, id, subId, dateStr) {
+      const item = (kind === 'routine' ? state.routines : state.tasks).find(x => x.id === id);
+      if (!item) return;
+      item.subtasks = (item.subtasks || []).filter(s => s.id !== subId);
+      saveState(); render(); openDetailDrawer(kind, id, dateStr);
+    }
+
+    function deleteItem(kind, id) {
+      if (kind === 'routine') state.routines = state.routines.filter(r => r.id !== id);
+      else state.tasks = state.tasks.filter(t => t.id !== id);
+      saveState(); closeModal(); showToast('Item removido.'); render();
+    }
+
+    function openSettingsModal() {
+      document.getElementById('modal-root').innerHTML = `
+        <div class="backdrop" onclick="if(event.target===this)closeModal()">
+          <div class="modal">
+            <h3 style="margin:0 0 8px;">Dados e Backup</h3>
+            <p style="margin:0 0 16px;font-size:0.84rem;color:var(--text-secondary);">Exporte seus dados em JSON para transferir entre celular e computador Windows.</p>
+            <div style="display:flex;flex-direction:column;gap:9px;">
+              <button class="btn btn-secondary" onclick="openNameModal(false)">👤 Editar Nome (${escapeHtml(state.userName || 'Usuário')})</button>
+              <button class="btn btn-primary" onclick="exportBackup()">⬇ Exportar Backup (JSON)</button>
+              <label class="btn btn-secondary" style="cursor:pointer;">
+                ⬆ Importar Backup (JSON)
+                <input type="file" accept=".json" style="display:none;" onchange="importBackup(event)" />
+              </label>
+              <button class="btn btn-danger" onclick="clearAllExamples()">🗑 Limpar tudo e começar do zero</button>
+              <button class="btn btn-secondary" onclick="closeModal()">Fechar</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function exportBackup() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = `ritmo-backup-${getTodayStr()}.json`; a.click();
+      URL.revokeObjectURL(url);
+      showToast('Backup exportado!');
+    }
+
+    function importBackup(ev) {
+      const file = ev.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (parsed && Array.isArray(parsed.routines) && Array.isArray(parsed.tasks)) {
+            state = Object.assign(buildStarterData(), parsed);
+            saveState(); closeModal(); showToast('Backup importado!'); render();
+          }
+        } catch { showToast('Arquivo JSON inválido.'); }
+      };
+      reader.readAsText(file);
+    }
+
+    function clearAllExamples() {
+      state.routines = []; state.tasks = [];
+      saveState(); closeModal(); showToast('Dados limpos!'); render();
+    }
+
+    /* ========================================================================
+       10. NAVEGAÇÃO & RENDER PRINCIPAL
+       ======================================================================== */
+    const NAV_ITEMS = [
+      { id: 'hoje', label: 'Hoje', icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>' },
+      { id: 'calendario', label: 'Calendário', icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>' },
+      { id: 'consistencia', label: 'Consistência', icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path></svg>' },
+      { id: 'graficos', label: 'Gráficos', icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>' }
+    ];
+
+    function renderChrome() {
+      const theme = state.theme || 'light';
+      document.documentElement.setAttribute('data-theme', theme);
+      const metaTheme = document.getElementById('meta-theme-color');
+      if (metaTheme) metaTheme.setAttribute('content', theme === 'dark' ? '#0b1120' : '#f8fafc');
+
+      const global = calcGlobalConsistency();
+      document.getElementById('sidebar-streak-box').innerHTML = `
+        <span>🔥 <strong>${global.currentStreak}</strong> dias</span>
+        <span style="color:var(--accent);font-weight:700;">Nível ${global.level}</span>
+      `;
+
+      document.getElementById('desktop-nav').innerHTML = NAV_ITEMS.map(item => `
+        <button class="nav-btn ${ui.tab === item.id ? 'active' : ''}" onclick="setTab('${item.id}')">${item.icon}<span>${item.label}</span></button>
+      `).join('');
+
+      document.getElementById('mobile-nav').innerHTML = NAV_ITEMS.map(item => `
+        <button class="mobile-nav-btn ${ui.tab === item.id ? 'active' : ''}" onclick="setTab('${item.id}')">${item.icon}<span>${item.label}</span></button>
+      `).join('');
+
+      document.getElementById('btn-user-desktop').textContent = `👤 ${state.userName || 'Usuário'}`;
+      document.getElementById('btn-sound-desktop').textContent = state.soundEnabled ? '🔊 Som: Ativo' : '🔇 Som: Mudo';
+      document.getElementById('btn-theme-desktop').textContent = theme === 'dark' ? '☀️ Modo Claro' : '🌙 Modo Escuro';
+      document.getElementById('btn-sound-mobile').textContent = state.soundEnabled ? '🔊' : '🔇';
+      document.getElementById('btn-theme-mobile').textContent = theme === 'dark' ? '☀️' : '🌙';
+    }
+
+    function render() {
+      try {
+        renderChrome();
+        const container = document.getElementById('app-content');
+        if (ui.tab === 'hoje') container.innerHTML = renderHojeView();
+        else if (ui.tab === 'calendario') container.innerHTML = renderCalendarioView();
+        else if (ui.tab === 'consistencia') container.innerHTML = renderConsistenciaView();
+        else if (ui.tab === 'graficos') container.innerHTML = renderGraficosView();
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    // Reage automaticamente ao redimensionar janela (ex: girar tela ou mudar tamanho no Windows)
+    let lastDesktopState = isDesktopViewport();
+    window.addEventListener('resize', () => {
+      const nowDesktop = isDesktopViewport();
+      if (nowDesktop !== lastDesktopState) {
+        lastDesktopState = nowDesktop;
+        ui.calMode = nowDesktop ? 'semana' : 'dia';
+        render();
+      }
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      render();
+      if (!state.userName) openNameModal(true);
+    });
+  </script>
+</body>
+</html>
